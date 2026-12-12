@@ -90,7 +90,7 @@
     const prices = [...(container?.querySelectorAll('[data-testid*="price"], [class*="finalPrice"], [class*="final-price"], [class*="discountedPrice"]') ?? [])]
       .filter(el => visible(el) && !el.closest('del, s')).map(text);
     const explicitFree = [...(container?.querySelectorAll('span, div') ?? [])].some(el => el.children.length === 0 && visible(el) && text(el).toLowerCase() === 'free');
-    if ((!prices.length || !prices.every(C.zeroAmount)) && !explicitFree) return outcome('action', 'A zero product price could not be verified. No purchase was submitted.');
+    if (prices.length ? !prices.every(C.zeroAmount) : !explicitFree) return outcome('action', 'A zero product price could not be verified. No purchase was submitted.');
     // Refresh the fixed official feed immediately before the first possible purchase.
     const response = await ask('verifyEpic');
     if (!response?.ok) return outcome('retry', 'Epic no longer confirms this offer is free.');

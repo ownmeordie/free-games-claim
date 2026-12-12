@@ -50,6 +50,13 @@ test('Epic refreshes the current offer and refuses expired or changed promotions
   const fixture=epicFixture();const run=await execute({...fixture,answers:{verifyEpic:{ok:false}}});
   assert.equal(fixture.buy.clicked,0);assert.equal(run.result.status,'retry');
 });
+test('an unrelated Free label never overrides an explicit nonzero Epic price',async()=>{
+  const fixture=epicFixture({price:'$1.00'});
+  const container=fixture.buy.closestMap['aside, [data-testid="purchase-section"], [class*="_sidebar_"]'];
+  container.multi['span, div']=[new El('Free')];
+  const run=await execute(fixture);
+  assert.equal(fixture.buy.clicked,0);assert.equal(run.result.status,'action');
+});
 test('Epic checkout refuses paid, unknown, wrong-product or multiple-product totals',async()=>{
   for(const options of [{total:'$2.00'},{total:'Unknown'},{products:['Other']},{products:['Test Game','Add-on']},{products:[]}]) {
     const fixture=epicFixture(options);const run=await execute(fixture);
