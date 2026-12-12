@@ -1,143 +1,51 @@
-# Free Game Claimer
+# Free Games Claim
 
-![Free Game Claimer claims free games from Epic Games, Steam, GOG, Prime Gaming and IndieGala](docs/readme/banner.png)
+A Chrome extension for Epic Games, Steam, and GOG free-to-keep giveaways. Uses your existing Chrome login sessions, checks on a schedule, and records confirmed ownership separately from attempts.
 
-A browser extension that claims free games from the Epic Games Store, Steam, GOG, IndieGala and Prime Gaming. It checks the stores on a schedule and adds new free games to the accounts you are signed in to.
+This fork is based on [spin311/epic-free-games-claim](https://github.com/spin311/epic-free-games-claim), reviewed at `3d091e15d45e86c1a1fd8fbde9404b7973c8d21b`. Version 5.0 replaces the WXT/React build with a small native Manifest V3 extension. Upstream history and GPL-3.0 licensing are retained. Only Epic, Steam, and GOG remain; no third-party JavaScript dependencies are installed or bundled.
 
-[Chrome Web Store](https://chromewebstore.google.com/detail/free-game-claimer-for-ste/mndghaafpgiinfecbbbcppppiblmjepk?utm_source=epic-free-games-claim-readme) · [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/free-game-claime-steam-epic/?utm_source=epic-free-games-claim-readme)
+## Install in Chrome on the server
 
-## Features
+1. Extract the release ZIP into a permanent folder on the server. The selected folder must contain `manifest.json`.
+2. Open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select that folder.
+3. Open the extension's **Settings & activity** page. Use each store's **Sign in / open store** button to sign in within that same Chrome profile. Select the store's remember-me option if offered.
+4. Select **Check now**. Review any waiting tabs, then enable **Claim automatically**, choose the interval, and save settings.
 
-- Checks on browser start, every 1, 6 or 12 hours, or once a day at a set hour. Claim now runs a check immediately.
-- Epic Games Store: weekly free games, 100%-off sales, and free mobile games for Android and iOS (iOS in the EU only).
-- Steam: free-to-keep games, with an optional minimum review score.
-- GOG: giveaways.
-- IndieGala: freebies and the daily Wheel of Fortune. Steam keys won on the wheel are activated automatically.
-- Prime Gaming: claims offers and redeems the codes on Amazon Games, Epic Games, GOG, Microsoft Store or Legacy Games. Requires Amazon Prime.
-- Lists current and upcoming free games, filterable by store.
-- Keeps codes that could not be redeemed automatically in the popup, ready to copy.
-- Shows sign-in status for each store and explains store errors. Problems can be reported to GitHub from the popup.
-- Available in 8 languages.
+Automatic claiming starts paused to give you time to sign in. Intervals are 1, 6, 12, or 24 hours. Chrome alarms check whether a run is due each minute and catch up after a missed run. Only one managed tab operates at a time. A waiting security-check tab is retained and will not be opened repeatedly; close it when finished and run **Check now** again.
 
-<p>
-  <img src="docs/readme/screenshot-2-settings.png" width="49%" alt="Settings: stores and schedule">
-  <img src="docs/readme/screenshot-3-prime.png" width="49%" alt="Prime Gaming: where each code is redeemed">
-</p>
-<p>
-  <img src="docs/readme/screenshot-4-library.png" width="49%" alt="Current and upcoming free games">
-  <img src="docs/readme/screenshot-5-pending.png" width="49%" alt="Codes waiting for a manual redeem">
-</p>
+Chrome must remain running in a signed-in Windows session. A minimized window is sufficient for normal browser operation; this extension is not a Windows service and does not install reboot/startup tasks. Actual locked-session and reboot behavior must be checked on your server. See [Chrome's alarm documentation](https://developer.chrome.com/docs/extensions/reference/api/alarms) for sleep and restart behavior.
 
-## Setup
+## Scope and limits
 
-1. Sign in to the stores you use, in the same browser.
-2. Open the popup and choose your stores and schedule. Steam and Epic Games are on by default. GOG, IndieGala and Prime Gaming ask for access to their site when you turn them on.
+- **Epic Games:** current weekly giveaways in the official promotions feed. The current offer, expected title, and visible zero product price must be verified before Get. If checkout appears, its single product and zero total must be verified before confirmation. Unrecognized layouts require manual review.
+- **Steam:** full-game search results with a 100% discount. Direct `AddFreeLicense` claims are automated only with a verified zero final price and matching product. Steam's ownership API confirms completion. Other checkout flows are left for you to finish.
+- **GOG:** current homepage giveaways. Fresh product identity, strict claim-response parsing, and giveaway-status confirmation prevent a malformed response from being counted as success.
+- Mobile giveaways, game keys, trials, DLC, Prime Gaming, IndieGala, Microsoft, and Legacy Games are excluded. Age gates, CAPTCHA, expired sessions, and changed store layouts can require your attention.
+- Store sign-in and sessions are managed by Chrome. The extension has no password form, cookie-export permission, raw-cookie backup, or guarantee against session expiry. Switching store accounts does not suppress future ownership checks based on old claim records.
 
-The first claim runs 30 minutes after installation.
+## Privacy and permissions
 
-## Privacy
+Settings, game history, and bounded activity logs remain in `chrome.storage.local`. Active jobs use session storage and survive a service-worker restart. Store pages are contacted only for store operations; the Epic feed request omits credentials. No analytics, external onboarding/uninstall pages, external diagnostic submission, remote images, remote scripts, or request-header rewriting remain. The local report download occurs only when you select it; review its contents before sharing.
 
-The extension uses your existing browser sessions and never handles passwords. It has no analytics or tracking, and settings stay in your browser. A Legacy Games email, if you enter one, is sent only to Legacy Games. On uninstall, a feedback page on svitspindler.com opens with the extension version and browser in its address (on Chrome also the browser language and install date). Report a problem opens a GitHub issue form for diagnostics, and nothing is posted until you submit it: on Chrome they're filled into the form through its address, so GitHub receives them when it opens; on Firefox the popup copies them for you to paste.
-
-## Compared to free-games-claimer
-
-[vogler/free-games-claimer](https://github.com/vogler/free-games-claimer) is a command-line tool that runs with Node or Docker. Free Game Claimer runs in your browser, needs no server, and also supports Steam and IndieGala.
-
-## Support
-
-I maintain Free Game Claimer in my spare time. Sponsorships and donations help keep it free, and so do ratings on the [Chrome Web Store](https://chromewebstore.google.com/detail/free-game-claimer-for-ste/mndghaafpgiinfecbbbcppppiblmjepk?utm_source=epic-free-games-claim-readme) and [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/free-game-claime-steam-epic/?utm_source=epic-free-games-claim-readme).
-
-[![Sponsor on GitHub](https://img.shields.io/badge/Sponsor-GitHub-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/spin311?metadata_source=epic-free-games-claim-readme)
-
-[![Donate with PayPal button](https://www.paypalobjects.com/en_US/i/btn/btn_donateCC_LG.gif)](https://www.paypal.com/donate/?hosted_button_id=4WXEWMN3QGLGY)
-
-### Sponsors
-
-<!-- Cards follow the GitHub Sponsors tiers. Never list a private sponsorship.
-     $25 a month (Sponsor, at most two): the first row, added only while someone sponsors at that tier. Their logo
-       (or avatar), one line and one direct link, read against the rules on the tier before adding:
-       <table>
-         <tr>
-           <td align="center" valign="top" width="240">
-             <sub>Sponsor</sub><br>
-             <a href="https://example.com"><img src="LOGO" height="64" alt="NAME"><br><b>NAME</b></a>
-             <br><sub>Their line</sub>
-           </td>
-         </tr>
-       </table>
-       Remove the row when the sponsorship ends. The same line goes at the end of each release's notes and its Ko-fi
-       post: "Sponsored by NAME: their line."
-     $15 a month (Champion): a row of its own above the $5 row, added only while someone sponsors at that tier:
-       <table>
-         <tr>
-           <td align="center" valign="top" width="200">
-             <a href="https://github.com/LOGIN"><img src="https://avatars.githubusercontent.com/u/ID?v=4&s=240" width="120" height="120" alt="LOGIN"><br><b>LOGIN</b></a>
-           </td>
-         </tr>
-       </table>
-       Picture 120px (s=240), name in <b>, cell width 200, optional message and link. Their name also goes in the
-       thank-you line at the end of each release's notes: "Thanks to NAME for sponsoring."
-     $5 a month: picture 64px (s=128), name in <sub>, cell width 96. Name and picture only.
-     Past sponsors, $50 or more once (GitHub Sponsors or PayPal): picture 96px (s=192), name in <b>, cell width 180,
-       optional message and link. A PayPal donor without a GitHub name gets a card without a picture.
-     Messages and links come through svitspindler.com/contact or a PayPal note. One short line in the sponsor's words,
-       read before adding. Put it after the name's </a>:
-       <br><sub>Their message</sub><br><sub><a href="https://example.com">example.com</a></sub>
-     Every <td> gets valign="top" so the cards in a row line up. -->
-
-Thank you to everyone who sponsors these extensions. [Become a sponsor](https://github.com/sponsors/spin311?metadata_source=epic-free-games-claim-readme).
-
-<table>
-  <tr>
-    <td align="center" valign="top" width="96">
-      <a href="https://github.com/ThudMackie"><img src="https://avatars.githubusercontent.com/u/354200217?v=4&s=128" width="64" height="64" alt="ThudMackie"><br><sub>ThudMackie</sub></a>
-    </td>
-  </tr>
-</table>
-
-#### Past sponsors
-
-<table>
-  <tr>
-    <td align="center" valign="top" width="180">
-      <a href="https://github.com/Borsckor"><img src="https://avatars.githubusercontent.com/u/131564239?v=4&s=192" width="96" height="96" alt="Borsckor"><br><b>Borsckor</b></a>
-    </td>
-  </tr>
-</table>
-
-#### What sponsors get
-
-- $5 a month (Backer): your name and avatar in this list, in all three extension READMEs.
-- $15 a month (Champion): the biggest personal card in this section (your avatar, your name in bold, a short message and a link to you) and your name in the thank-you line of every release's notes.
-- $25 a month (Sponsor), for an app, game, tool or company: your logo, one line and one link at the top of this section, marked "Sponsor", and the same line in every release's notes and its Ko-fi post. At most two at a time. I review each one first; the tier lists what I don't accept.
-- $50 once, through [GitHub Sponsors](https://github.com/sponsors/spin311?metadata_source=epic-free-games-claim-readme) or [PayPal](https://www.paypal.com/donate/?hosted_button_id=4WXEWMN3QGLGY): a card under Past sponsors, with a short message and a link.
-
-Send your message and link, or your logo for the Sponsor tier, through the [contact form](https://svitspindler.com/contact) or in the PayPal note. I review each one before adding it.
+Required permissions: `storage`, `alarms`, and `scripting`. Host access is restricted to the Epic store and promotions API, Steam store, and GOG store. No all-sites, cookies, native messaging, debugger, proxy, webRequest, or declarativeNetRequest permission is requested.
 
 ## Development
 
-Built with [WXT](https://wxt.dev/), React and TypeScript. One codebase produces the Chrome (MV3) and Firefox (MV2) builds. Requires Node.js 20 or newer.
+Requires Node.js 20 or newer. No npm install is needed.
 
-```bash
-git clone https://github.com/spin311/epic-free-games-claim.git
-cd epic-free-games-claim/wxt-dev-wxt
-npm install
-
-npm run dev              # Chrome, hot reload
-npm run dev:firefox      # Firefox, hot reload
-npm run compile          # type check
-npm test                 # unit tests (Vitest)
-npm run build            # dist/chrome-mv3
-npm run build:firefox    # dist/firefox-mv2
-npm run zip              # store zip (zip:firefox for Firefox)
+```text
+node --test src/tests/*.test.cjs
+node src/build.cjs
+node src/check-public.cjs
 ```
 
-To load a build, open `chrome://extensions`, enable Developer mode and choose Load unpacked with `dist/chrome-mv3`. In Firefox, open `about:debugging`, select This Firefox and load `dist/firefox-mv2/manifest.json` as a temporary add-on.
+The public smoke check is signed out and read-only; it does not exercise account claims. Tests exercise store parsing, checkout checks, message authorization, retry/pause behavior, stale products, and service-worker recovery with controlled fixtures.
 
-## Contributing
+- `src/extension/`: shipped browser code and interface.
+- `src/tests/`: controlled tests and local UI preview server.
+- `src/build.cjs`: dependency-free ZIP builder and permission/source checks.
+- `data/chrome-extension/`: unpacked build, suitable for **Load unpacked**.
+- `data/free-games-claim-chrome-5.0.0.zip`: release package.
+- `data/build-manifest.json`: file hashes and release SHA-256.
 
-Issues and pull requests are welcome. For a broken store, use Report a problem in the popup; it includes the details needed to fix it. Run `npm run compile` and `npm test` before opening a pull request.
-
-## License
-
-[GPL-3.0](LICENSE)
+All generated output and runtime files belong in `data/` and are excluded from Git. Do not commit browser profiles, cookies, keys, passwords, or private reports. [Security notes and remaining validation](SECURITY.md).

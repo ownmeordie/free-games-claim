@@ -1,0 +1,7 @@
+{
+  "name": "free-games-claim",
+  "version": "5.0.0",
+  "private": true,
+  "license": "GPL-3.0",
+  "scripts": { "test": "node --test src/tests/*.test.cjs", "build": "node src/build.cjs" }
+}

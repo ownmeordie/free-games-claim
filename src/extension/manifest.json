@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "Free Games Claim",
+  "version": "5.0.0",
+  "description": "Claim free-to-keep Epic Games, Steam and GOG offers using your Chrome sessions. Local settings and activity only.",
+  "minimum_chrome_version": "120",
+  "permissions": ["storage", "alarms", "scripting"],
+  "host_permissions": [
+    "https://store.epicgames.com/*",
+    "https://store-site-backend-static-ipv4.ak.epicgames.com/*",
+    "https://store.steampowered.com/*",
+    "https://www.gog.com/*"
+  ],
+  "background": {"service_worker": "background.js"},
+  "action": {"default_title": "Free Games Claim", "default_popup": "popup.html"},
+  "options_page": "dashboard.html",
+  "content_scripts": [{
+    "matches": ["https://store.epicgames.com/*", "https://store.steampowered.com/*", "https://www.gog.com/*"],
+    "js": ["core.js", "content.js"],
+    "run_at": "document_idle",
+    "all_frames": false
+  }],
+  "content_security_policy": {"extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'; connect-src https://store-site-backend-static-ipv4.ak.epicgames.com; img-src 'self'; style-src 'self'"}
+}

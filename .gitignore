@@ -1,7 +1,9 @@
-/.idea
-/wxt-dev-wxt/.wxt
-/wxt-dev-wxt/dist
-/wxt-dev-wxt/node_modules
-/wxt-dev-wxt/node_modules
-/node_modules
-.DS_Store
+/data/
+/node_modules/
+.env
+.env.*
+*.pem
+*.key
+*cookies*.json
+*credentials*.json
+*profile*/
