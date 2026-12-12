@@ -2,6 +2,7 @@
 'use strict';
 importScripts('core.js');
 const C = FGC;
+let nativePort = null;
 let serial = Promise.resolve();
 const locked = fn => { const next = serial.then(fn); serial = next.catch(() => {}); return next; };
 const session = async () => (await chrome.storage.session.get('run')).run ?? {queue: [], active: null, running: false};
@@ -50,6 +51,7 @@ async function nextJob() {
   await chrome.storage.local.set({lastFinished: run.finishedAt});
   await log('Check finished. Only confirmed ownership is marked In library.');
   await badge();
+  await publishNative('finished');
 }
 async function finishJob(result, keep = false) {
   const run = await session(), job = run.active;
@@ -97,7 +99,55 @@ async function maintain() {
     // A redirect to login/checkout may prevent the receiver from reporting. Preserve that tab.
     await finishJob({status: 'action', note: 'The store did not finish. Open its waiting tab, then close it when done.'}, true);
   } else if (run.running && !run.active) await nextJob();
-  else if (!run.running) await startRun(false);
+  ensureNative(); // Daily runs are initiated by the server, never by a second interval scheduler.
+}
+async function nativeSnapshot() {
+  const s = await local(), run = await session();
+  const start = run.startedAt ?? 0;
+  const games = Object.values(s.records).filter(g => (g.updatedAt ?? 0) >= start || g.pendingTabId != null)
+    .map(g => ({store: g.store, title: g.title, status: g.status, note: C.clean(g.note)}));
+  const stores = Object.fromEntries(Object.entries(s.health).map(([key,h]) => [key, {status: h.status, signedIn: h.signedIn, note: C.clean(h.note), at: h.at}]));
+  const attention = games.some(g => ['action','retry','error','signed-out','detected','attempting'].includes(g.status)) || Object.values(stores).some(h => ['action','retry','error','signed-out'].includes(h.status));
+  return {version: chrome.runtime.getManifest().version, enabled: s.settings.enabled, running: run.running,
+    summary: {status: run.cancelled ? 'paused' : attention ? 'needs-attention' : 'completed', startedAt: start, finishedAt: run.finishedAt ?? null, stores, games}};
+}
+async function publishNative(reason = 'state') {
+  const port = nativePort;
+  if (!port) return;
+  const info = await nativeSnapshot();
+  if (port !== nativePort) return;
+  try { port.postMessage({type: 'state', ...info}); } catch { return; }
+  const {dailyControl} = await chrome.storage.session.get('dailyControl');
+  if (reason === 'finished' && dailyControl && !info.running) {
+    await chrome.storage.session.set({dailyControl: {...dailyControl, finished: true, result: info.summary}});
+    try { port.postMessage({type: 'complete', runId: dailyControl.runId, summary: info.summary}); } catch { /* reconnect can replay the durable result */ }
+  }
+}
+function ensureNative() {
+  if (nativePort || !chrome.runtime.connectNative) return;
+  try {
+    const port = chrome.runtime.connectNative('com.free_games_claim.daily'); nativePort = port;
+    port.onDisconnect.addListener(() => { void chrome.runtime.lastError; if (nativePort === port) nativePort = null; });
+    port.onMessage.addListener(message => { void locked(async () => {
+      if (message?.type === 'run' && /^[0-9a-f-]{36}$/i.test(message.runId)) {
+        const {dailyControl} = await chrome.storage.session.get('dailyControl');
+        if (dailyControl?.runId === message.runId && dailyControl.finished) { port.postMessage({type: 'complete', runId: message.runId, summary: dailyControl.result}); return; }
+        const s = await local();
+        if (!s.settings.enabled) { port.postMessage({type: 'complete', runId: message.runId, summary: {status: 'setup-required', stores: {}, games: []}}); return; }
+        await chrome.storage.session.set({dailyControl: {runId: message.runId, closeOnSuccess: message.closeOnSuccess === true}});
+        const result = await startRun(true);
+        if (!result.ok) { port.postMessage({type: 'complete', runId: message.runId, summary: {status: 'needs-attention', stores: {}, games: [], note: result.error}}); }
+      } else if (message?.type === 'result-saved') {
+        const {dailyControl} = await chrome.storage.session.get('dailyControl');
+        if (dailyControl?.runId === message.runId && dailyControl.finished && dailyControl.result?.status === 'completed' && dailyControl.closeOnSuccess) {
+          // The native host verifies this is the dedicated profile before issuing any run.
+          // Chrome's windows API is scoped to this profile; other Chrome profiles remain open.
+          for (const window of await chrome.windows.getAll({populate: false})) await chrome.windows.remove(window.id);
+        }
+      }
+    }).catch(() => {}); });
+    void publishNative();
+  } catch { nativePort = null; }
 }
 async function recoverBrowserSession() {
   const run = await session();
@@ -142,7 +192,7 @@ async function steamLicense(job, packageId) {
 async function handle(message, sender) {
   if (!message || sender?.id !== chrome.runtime.id) return {ok: false};
   if (uiSender(sender)) {
-    if (message.action === 'state') return {ok: true, state: await local(), run: await session()};
+    if (message.action === 'state') return {ok: true, state: await local(), run: await session(), nativeReady: !!nativePort};
     if (message.action === 'save') {
       const s = C.settings(message.settings);
       await chrome.storage.local.set({settings: s});
@@ -150,6 +200,7 @@ async function handle(message, sender) {
       const run = await session();
       if (!s.enabled && run.running) { run.queue = []; run.cancelled = true; await saveRun(run); }
       await log('Settings saved.');
+      await publishNative();
       return {ok: true};
     }
     if (message.action === 'check') return startRun(true);
@@ -219,4 +270,5 @@ void locked(async () => {
   await chrome.storage.local.setAccessLevel({accessLevel: 'TRUSTED_CONTEXTS'});
   await recoverBrowserSession();
   await maintain();
+  ensureNative();
 }).catch(() => {});

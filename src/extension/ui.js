@@ -14,7 +14,7 @@ async function run(action) { try { await action(); $('notice').textContent = '';
 async function refresh() {
   const result = await send('state'); latest = result;
   const {state: s, run: active} = result;
-  $('schedule').textContent = active.running ? 'Checking stores in the background…' : `${s.settings.enabled ? `Automatic checks every ${s.settings.hours} hours` : 'Automatic claiming is paused'} · Last finished: ${time(s.lastFinished)}`;
+  $('schedule').textContent = active.running ? 'Checking stores in the background…' : `${s.settings.enabled ? 'Daily claiming enabled · 12:15 Eastern' : 'Daily claiming is paused'} · ${result.nativeReady ? 'Server launcher connected' : 'Server launcher not connected'} · Last finished: ${time(s.lastFinished)}`;
   $('check').disabled = active.running;
   if (!editing) {
     if ($('enabled')) $('enabled').checked = s.settings.enabled;
@@ -52,13 +52,13 @@ $('check').addEventListener('click', () => run(() => send('check')));
 $('dashboard')?.addEventListener('click', () => run(() => send('openDashboard')));
 for (const id of ['enabled', 'hours']) $(id)?.addEventListener('change', () => { editing = true; });
 $('save')?.addEventListener('click', () => run(async () => {
-  await send('save', {settings: {enabled: $('enabled').checked, hours: Number($('hours').value), stores: Object.fromEntries(Object.keys(FGC.STORES).map(id => [id, $(`store-${id}`).checked]))}});
+  await send('save', {settings: {enabled: $('enabled').checked, hours: 24, stores: Object.fromEntries(Object.keys(FGC.STORES).map(id => [id, $(`store-${id}`).checked]))}});
   editing = false;
 }));
 $('export')?.addEventListener('click', () => {
   if (!latest) return;
   const s = latest.state;
-  const report = {version: '5.0.0', exportedAt: new Date().toISOString(), settings: s.settings, health: Object.fromEntries(Object.entries(s.health).map(([key,h]) => [key, {status: h.status, signedIn: h.signedIn, note: h.note, at: h.at}])),
+  const report = {version: '5.1.0', exportedAt: new Date().toISOString(), settings: s.settings, health: Object.fromEntries(Object.entries(s.health).map(([key,h]) => [key, {status: h.status, signedIn: h.signedIn, note: h.note, at: h.at}])),
     games: Object.values(s.records).map(g => ({store: g.store, title: g.title, status: g.status, note: g.note, confirmedAt: g.confirmedAt})), activity: s.activity};
   const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], {type: 'application/json'}));
   const link = element('a'); link.href = url; link.download = 'free-games-claim-report.json'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);

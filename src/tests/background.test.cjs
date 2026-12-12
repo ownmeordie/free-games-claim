@@ -13,7 +13,7 @@ async function harness(existing) {
   function area(name) { return {async get(keys){return Object.fromEntries((Array.isArray(keys)?keys:[keys]).filter(k=>k in disk[name]).map(k=>[k,structuredClone(disk[name][k])]))}, async set(value){Object.assign(disk[name],structuredClone(value));},async setAccessLevel(){}}; }
   const chrome={
     storage:{local:area('local'),session:area('session')},
-    runtime:{id:'unit-test',getURL:file=>`chrome-extension://unit-test/${file}`,onMessage:event(),onStartup:event(),onInstalled:event(),async setUninstallURL(){},async openOptionsPage(){}},
+    runtime:{id:'unit-test',getManifest:()=>({version:'5.1.0'}),getURL:file=>`chrome-extension://unit-test/${file}`,onMessage:event(),onStartup:event(),onInstalled:event(),async setUninstallURL(){},async openOptionsPage(){}},
     alarms:{onAlarm:event(),async get(){return {name:'check'}},async create(){}},
     action:{async setBadgeBackgroundColor(){},async setBadgeText(){}},
     scripting:{async executeScript(){injected++;return [{result:true}]}},
@@ -107,16 +107,13 @@ test('forged Steam injection and job results have no effect',async()=>{
   assert.equal(h.injected,0);
   assert.equal(h.disk.session.run.active.token,job.token);
 });
-test('scheduled checks catch up after a missed due time, but respect the configured interval',async()=>{
+test('an idle worker never starts a second interval scheduler; the server owns daily timing',async()=>{
   const h=await harness();
   h.disk.local.settings={enabled:true,hours:6,stores:{epic:true,steam:false,gog:false}};
   h.disk.local.lastRun=Date.now()-7*3600000;
   await h.invoke('await maintain();');
-  assert.equal(h.disk.session.run.running,true);
-  const scan=h.disk.session.run.active;
-  await h.send({action:'result',token:scan.token,result:{status:'scanned',games:[]}},h.sender(scan));
-  await h.invoke('await maintain();');
-  assert.equal(h.disk.session.run.running,false);
+  assert.equal(h.disk.session.run?.running??false,false);
+  assert.equal(h.tabs.size,0);
 });
 test('browser restart catches up an unfinished run and resets unverified attempts',async()=>{
   const h=await harness();
@@ -125,7 +122,35 @@ test('browser restart catches up an unfinished run and resets unverified attempt
   h.disk.local.records={'epic:/en-US/p/test-game':{store:'epic',status:'attempting',attemptedAt:Date.now()}};
   h.disk.session={};
   const resumed=await harness(h);
-  assert.equal(resumed.disk.session.run.running,true);
+  assert.equal(resumed.disk.session.run?.running??false,false);
   assert.equal(resumed.disk.local.records['epic:/en-US/p/test-game'].status,'retry');
   assert.equal(resumed.disk.local.records['epic:/en-US/p/test-game'].attemptedAt,0);
+});
+test('daily native request closes only profile windows, after durable result acknowledgement',async()=>{
+  const h=await harness(),posted=[],closed=[];
+  const port={onMessage:event(),onDisconnect:event(),postMessage:message=>posted.push(message)};
+  h.chrome.runtime.connectNative=()=>port;
+  h.chrome.windows={async getAll(){return [{id:33}]},async remove(id){closed.push(id)}};
+  await h.send({action:'save',settings:{enabled:true,stores:{epic:true,steam:false,gog:false}}});
+  await h.invoke('ensureNative();');await new Promise(resolve=>setImmediate(resolve));
+  const id='12345678-1234-1234-1234-123456789abc';
+  port.onMessage.listeners[0]({type:'run',runId:id,closeOnSuccess:true});await h.settle();
+  const scan=h.disk.session.run.active;
+  await h.send({action:'result',token:scan.token,result:{status:'scanned',games:[]}},h.sender(scan));
+  assert.equal(posted.find(m=>m.type==='complete').summary.status,'completed');
+  assert.deepEqual(closed,[]);
+  port.onMessage.listeners[0]({type:'result-saved',runId:'wrong'});await h.settle();assert.deepEqual(closed,[]);
+  port.onMessage.listeners[0]({type:'result-saved',runId:id});await h.settle();assert.deepEqual(closed,[33]);
+});
+test('daily native attention outcome leaves the dedicated browser available',async()=>{
+  const h=await harness(),posted=[],closed=[];
+  const port={onMessage:event(),onDisconnect:event(),postMessage:m=>posted.push(m)};
+  h.chrome.runtime.connectNative=()=>port;h.chrome.windows={async getAll(){return [{id:33}]},async remove(id){closed.push(id)}};
+  await h.send({action:'save',settings:{enabled:true,stores:{epic:true,steam:false,gog:false}}});
+  await h.invoke('ensureNative();');await new Promise(resolve=>setImmediate(resolve));
+  const id='12345678-1234-1234-1234-123456789abc';port.onMessage.listeners[0]({type:'run',runId:id,closeOnSuccess:true});await h.settle();
+  const scan=h.disk.session.run.active;
+  await h.send({action:'result',token:scan.token,result:{status:'signed-out',signedIn:false,note:'Sign in needed.'}},h.sender(scan));
+  assert.equal(posted.find(m=>m.type==='complete').summary.status,'needs-attention');
+  port.onMessage.listeners[0]({type:'result-saved',runId:id});await h.settle();assert.deepEqual(closed,[]);
 });

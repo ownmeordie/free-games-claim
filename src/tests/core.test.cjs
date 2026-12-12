@@ -69,6 +69,6 @@ test('messages require exact tab, top frame, origin, current product, and nonce'
 test('settings and diagnostics reject unexpected data without exporting private URLs', () => {
   assert.deepEqual(Object.keys(C.settings({stores:{prime:true}}).stores),['epic','steam','gog']);
   assert.equal(C.settings({enabled:1,hours:0}).enabled,false);
-  assert.equal(C.settings({hours:0}).hours,6);
+  assert.equal(C.settings({hours:0}).hours,24);
   assert.equal(C.clean('https://host.test/?token=secret private@example.com'),'[redacted] [redacted]');
 });

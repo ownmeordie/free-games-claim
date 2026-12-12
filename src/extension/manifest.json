@@ -1,24 +1,46 @@
 {
   "manifest_version": 3,
   "name": "Free Games Claim",
-  "version": "5.0.0",
+  "version": "5.1.0",
   "description": "Claim free-to-keep Epic Games, Steam and GOG offers using your Chrome sessions. Local settings and activity only.",
   "minimum_chrome_version": "120",
-  "permissions": ["storage", "alarms", "scripting"],
+  "permissions": [
+    "storage",
+    "alarms",
+    "scripting",
+    "nativeMessaging"
+  ],
   "host_permissions": [
     "https://store.epicgames.com/*",
     "https://store-site-backend-static-ipv4.ak.epicgames.com/*",
     "https://store.steampowered.com/*",
     "https://www.gog.com/*"
   ],
-  "background": {"service_worker": "background.js"},
-  "action": {"default_title": "Free Games Claim", "default_popup": "popup.html"},
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Free Games Claim",
+    "default_popup": "popup.html"
+  },
   "options_page": "dashboard.html",
-  "content_scripts": [{
-    "matches": ["https://store.epicgames.com/*", "https://store.steampowered.com/*", "https://www.gog.com/*"],
-    "js": ["core.js", "content.js"],
-    "run_at": "document_idle",
-    "all_frames": false
-  }],
-  "content_security_policy": {"extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'; connect-src https://store-site-backend-static-ipv4.ak.epicgames.com; img-src 'self'; style-src 'self'"}
+  "content_scripts": [
+    {
+      "matches": [
+        "https://store.epicgames.com/*",
+        "https://store.steampowered.com/*",
+        "https://www.gog.com/*"
+      ],
+      "js": [
+        "core.js",
+        "content.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'; connect-src https://store-site-backend-static-ipv4.ak.epicgames.com; img-src 'self'; style-src 'self'"
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAjIwnl5SSd5yfiGMIdYSZ2BobSmhpTM90dYn8oPy2SNx78vgrMe92p6pMmfc5J/6pyNphILGeV5SmisJ1sGgrKsn6SBkBuuSloTEI/EY8UYNMGzb9lFcDxalhhnV1lU4C/FEjoH2fB+MxTlDQ/DBfoJrEOy0LG3L4Irjz3K3dAQSJCSdEOhZpw/znuf1825uTIgkj2GZTR0j9HSRzd+g2RR15E0MJW+XlQ8VzwhPRrVyhGyNtguLwxDAW4IE7m6DtTsUngwmpeH9TVTCwkPcY65h+/TQvtssUnGP3AXPkiH+3W5dPV7viKetMyrc2RhyZBs1pLUI66GgO5MNX29ZiMQIDAQAB"
 }

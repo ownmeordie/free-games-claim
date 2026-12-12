@@ -7,14 +7,14 @@
     gog: {name: 'GOG', origin: 'https://www.gog.com', scan: 'https://www.gog.com/en/', login: 'https://www.gog.com/en/'},
   });
   const API = 'https://store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPromotions?locale=en-US';
-  const DEFAULTS = Object.freeze({enabled: false, hours: 6, stores: {epic: true, steam: true, gog: true}});
+  const DEFAULTS = Object.freeze({enabled: false, hours: 24, stores: {epic: true, steam: true, gog: true}});
   const OUTCOMES = ['owned', 'action', 'signed-out', 'retry', 'error', 'scanned'];
   function clean(value, limit = 160) {
     return String(value ?? '').replace(/https?:\/\/\S+|[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi, '[redacted]')
       .replace(/[\x00-\x1f\x7f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, limit);
   }
   function settings(value) {
-    return {enabled: value?.enabled === true, hours: [1, 6, 12, 24].includes(value?.hours) ? value.hours : 6,
+    return {enabled: value?.enabled === true, hours: 24,
       stores: Object.fromEntries(Object.keys(STORES).map(key => [key, value?.stores?.[key] !== false]))};
   }
   function urlAllowed(store, value, kind = 'claim') {

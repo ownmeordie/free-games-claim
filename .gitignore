@@ -7,3 +7,5 @@
 *cookies*.json
 *credentials*.json
 *profile*/
+__pycache__/
+*.pyc

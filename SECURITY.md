@@ -1,5 +1,7 @@
 # Security changes in 5.0.0
 
+Version 5.1 adds daily server orchestration: an exact-profile Chrome launcher, fixed-ID/parent-verified native messaging, user-token scheduled tasks at 12:15 Eastern with logon/watchdog catch-up, durable completion acknowledgement, graceful profile-only closure, and self-email alerts through the existing SMTP helper. Runtime/profile state is restricted to the current Windows user and SYSTEM. No cookies or SMTP passwords are copied, no listener/debugging port is opened, and no global/forced browser kill is used. The extension now requests `nativeMessaging` for this narrow local protocol.
+
 This build narrows the reviewed upstream revision to Epic Games, Steam, and GOG. It is not a claim that software can be proven malware-free.
 
 | Review issue | Resolution |
@@ -20,7 +22,7 @@ The UI does not collect credentials. Use the real store login pages and a persis
 
 ## Validation limits
 
-Automated tests use controlled store/Chrome fixtures, and public smoke checks are signed-out/read-only. The dashboard and popup were visually checked through a local preview with a mock Chrome interface. This does not replace loading the package in real server Chrome or completing signed-in claims. No signed-in game was claimed, no store agreement or CAPTCHA was handled, and no production extension was installed during development.
+Automated tests use controlled store/Chrome fixtures and Windows supervisor/protocol tests, and public smoke checks are signed-out/read-only. The dashboard and popup were visually checked through a local preview with a mock Chrome interface. This does not replace installing the package in real server Chrome or completing signed-in claims. No signed-in game was claimed or store agreement/CAPTCHA handled during development. Initial installation and store sign-in remain user steps.
 
 Steam cart-based checkout is intentionally left for manual completion rather than relying on a free-license selector that does not apply. Epic checkout selectors are conservative; unfamiliar layouts stop with a waiting tab. Browser shutdown, Windows sign-out, MFA, age gates, CAPTCHA, account revocation, store redesigns, and site restrictions can interrupt unattended operation. Confirm behavior on the actual server after sign-in, including Chrome startup and any remote-session/lock requirements.
 
